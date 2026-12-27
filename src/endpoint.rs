@@ -36,7 +36,9 @@ impl Endpoint {
             return Err(bad("missing host"));
         }
         if authority.contains(['/', '?', '#', '@']) {
-            return Err(bad("endpoints with a path, query or user info are not supported"));
+            return Err(bad(
+                "endpoints with a path, query or user info are not supported",
+            ));
         }
         let (host, port) = if let Some(after) = authority.strip_prefix('[') {
             let (h, tail) = after
@@ -44,12 +46,21 @@ impl Endpoint {
                 .ok_or_else(|| bad("unterminated IPv6 literal"))?;
             let port = match tail {
                 "" => None,
-                t => Some(parse_port(t.strip_prefix(':').ok_or_else(|| bad("junk after IPv6 literal"))?).ok_or_else(|| bad("invalid port"))?),
+                t => Some(
+                    parse_port(
+                        t.strip_prefix(':')
+                            .ok_or_else(|| bad("junk after IPv6 literal"))?,
+                    )
+                    .ok_or_else(|| bad("invalid port"))?,
+                ),
             };
             (format!("[{h}]"), port)
         } else {
             match authority.rsplit_once(':') {
-                Some((h, p)) => (h.to_string(), Some(parse_port(p).ok_or_else(|| bad("invalid port"))?)),
+                Some((h, p)) => (
+                    h.to_string(),
+                    Some(parse_port(p).ok_or_else(|| bad("invalid port"))?),
+                ),
                 None => (authority.to_string(), None),
             }
         };
@@ -162,9 +173,24 @@ mod tests {
 
     #[test]
     fn default_ports_are_dropped() {
-        assert_eq!(Endpoint::parse("https://s3.example.com:443").unwrap().authority(), "s3.example.com");
-        assert_eq!(Endpoint::parse("http://s3.example.com:80").unwrap().authority(), "s3.example.com");
-        assert_eq!(Endpoint::parse("http://s3.example.com:443").unwrap().authority(), "s3.example.com:443");
+        assert_eq!(
+            Endpoint::parse("https://s3.example.com:443")
+                .unwrap()
+                .authority(),
+            "s3.example.com"
+        );
+        assert_eq!(
+            Endpoint::parse("http://s3.example.com:80")
+                .unwrap()
+                .authority(),
+            "s3.example.com"
+        );
+        assert_eq!(
+            Endpoint::parse("http://s3.example.com:443")
+                .unwrap()
+                .authority(),
+            "s3.example.com:443"
+        );
     }
 
     #[test]
@@ -188,9 +214,14 @@ mod tests {
 
     #[test]
     fn default_style() {
-        assert_eq!(Endpoint::aws("eu-west-1").default_style(), AddressingStyle::VirtualHosted);
         assert_eq!(
-            Endpoint::parse("https://minio.example.com").unwrap().default_style(),
+            Endpoint::aws("eu-west-1").default_style(),
+            AddressingStyle::VirtualHosted
+        );
+        assert_eq!(
+            Endpoint::parse("https://minio.example.com")
+                .unwrap()
+                .default_style(),
             AddressingStyle::Path
         );
     }
@@ -199,15 +230,23 @@ mod tests {
     fn virtual_hosted_host() {
         let e = Endpoint::parse("https://s3.example.com:8443").unwrap();
         assert_eq!(
-            e.host_for("my-bucket", AddressingStyle::VirtualHosted).unwrap(),
+            e.host_for("my-bucket", AddressingStyle::VirtualHosted)
+                .unwrap(),
             "my-bucket.s3.example.com:8443"
         );
-        assert!(e.host_for("My_Bucket", AddressingStyle::VirtualHosted).is_err());
+        assert!(e
+            .host_for("My_Bucket", AddressingStyle::VirtualHosted)
+            .is_err());
         assert!(e.host_for("ab", AddressingStyle::VirtualHosted).is_err());
         assert!(e.host_for("a..b", AddressingStyle::VirtualHosted).is_err());
         assert!(e.host_for("-ab", AddressingStyle::VirtualHosted).is_err());
         let ip = Endpoint::parse("http://192.0.2.10:9000").unwrap();
-        assert!(ip.host_for("bucket", AddressingStyle::VirtualHosted).is_err());
-        assert_eq!(ip.host_for("bucket", AddressingStyle::Path).unwrap(), "192.0.2.10:9000");
+        assert!(ip
+            .host_for("bucket", AddressingStyle::VirtualHosted)
+            .is_err());
+        assert_eq!(
+            ip.host_for("bucket", AddressingStyle::Path).unwrap(),
+            "192.0.2.10:9000"
+        );
     }
 }

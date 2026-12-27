@@ -25,7 +25,10 @@ impl fmt::Display for Error {
         match self {
             Error::InvalidEndpoint(m) => write!(f, "invalid endpoint: {m}"),
             Error::InvalidExpiry(s) => {
-                write!(f, "invalid expiry {s}s: must be between 1 second and 7 days")
+                write!(
+                    f,
+                    "invalid expiry {s}s: must be between 1 second and 7 days"
+                )
             }
             Error::InvalidMethod(m) => write!(f, "invalid HTTP method {m:?}"),
             Error::InvalidBucket(m) => write!(f, "invalid bucket: {m}"),

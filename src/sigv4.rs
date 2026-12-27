@@ -47,7 +47,10 @@ impl std::fmt::Debug for Credentials {
         f.debug_struct("Credentials")
             .field("access_key_id", &self.access_key_id)
             .field("secret_access_key", &"<redacted>")
-            .field("session_token", &self.session_token.as_ref().map(|_| "<redacted>"))
+            .field(
+                "session_token",
+                &self.session_token.as_ref().map(|_| "<redacted>"),
+            )
             .finish()
     }
 }
@@ -144,8 +147,14 @@ impl<'a> Presign<'a> {
         let scope = format!("{date}/{}/{SERVICE}/aws4_request", self.region);
 
         let path = match style {
-            AddressingStyle::Path if self.key.is_empty() => format!("/{}", uri_encode(&self.bucket, false)),
-            AddressingStyle::Path => format!("/{}/{}", uri_encode(&self.bucket, false), uri_encode(&self.key, true)),
+            AddressingStyle::Path if self.key.is_empty() => {
+                format!("/{}", uri_encode(&self.bucket, false))
+            }
+            AddressingStyle::Path => format!(
+                "/{}/{}",
+                uri_encode(&self.bucket, false),
+                uri_encode(&self.key, true)
+            ),
             AddressingStyle::VirtualHosted => format!("/{}", uri_encode(&self.key, true)),
         };
 
@@ -157,10 +166,14 @@ impl<'a> Presign<'a> {
                 return Err(Error::InvalidHeader(format!("bad header name {name:?}")));
             }
             if lname == "host" {
-                return Err(Error::InvalidHeader("host is derived from the endpoint".into()));
+                return Err(Error::InvalidHeader(
+                    "host is derived from the endpoint".into(),
+                ));
             }
             if value.contains(['\r', '\n']) {
-                return Err(Error::InvalidHeader(format!("value of {name} contains a line break")));
+                return Err(Error::InvalidHeader(format!(
+                    "value of {name} contains a line break"
+                )));
             }
             let canonical_value = value.split_whitespace().collect::<Vec<_>>().join(" ");
             match headers.iter_mut().find(|(n, _)| *n == lname) {
@@ -172,12 +185,19 @@ impl<'a> Presign<'a> {
             }
         }
         headers.sort();
-        let signed_headers = headers.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(";");
+        let signed_headers = headers
+            .iter()
+            .map(|(n, _)| n.as_str())
+            .collect::<Vec<_>>()
+            .join(";");
         let canonical_headers: String = headers.iter().map(|(n, v)| format!("{n}:{v}\n")).collect();
 
         let mut params: Vec<(String, String)> = vec![
             ("X-Amz-Algorithm".into(), ALGORITHM.into()),
-            ("X-Amz-Credential".into(), format!("{}/{scope}", creds.access_key_id)),
+            (
+                "X-Amz-Credential".into(),
+                format!("{}/{scope}", creds.access_key_id),
+            ),
             ("X-Amz-Date".into(), amz_date.clone()),
             ("X-Amz-Expires".into(), self.expires.to_string()),
             ("X-Amz-SignedHeaders".into(), signed_headers.clone()),

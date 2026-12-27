@@ -46,7 +46,9 @@ fn path_style_with_port_and_encoded_key() {
     assert!(url.contains("&X-Amz-Expires=3600&"));
     let sig = url.rsplit_once("X-Amz-Signature=").unwrap().1;
     assert_eq!(sig.len(), 64);
-    assert!(sig.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+    assert!(sig
+        .bytes()
+        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
 }
 
 #[test]
@@ -60,7 +62,11 @@ fn signature_depends_on_method_key_and_time() {
             .unwrap()
     };
     let a = base("GET", "a.txt", "20260101T000000Z");
-    assert_eq!(a, base("GET", "a.txt", "20260101T000000Z"), "signing must be deterministic");
+    assert_eq!(
+        a,
+        base("GET", "a.txt", "20260101T000000Z"),
+        "signing must be deterministic"
+    );
     assert_ne!(a, base("PUT", "a.txt", "20260101T000000Z"));
     assert_ne!(a, base("GET", "b.txt", "20260101T000000Z"));
     assert_ne!(a, base("GET", "a.txt", "20260101T000001Z"));
@@ -74,7 +80,10 @@ fn empty_key_addresses_the_bucket() {
         .timestamp(ts("20260101T000000Z"))
         .url(&creds)
         .unwrap();
-    assert!(url.starts_with("http://192.0.2.10:9000/new-bucket?"), "{url}");
+    assert!(
+        url.starts_with("http://192.0.2.10:9000/new-bucket?"),
+        "{url}"
+    );
 
     let aws = Endpoint::aws("eu-west-1");
     let url = Presign::new("GET", &aws, "my-bucket", "")
@@ -82,7 +91,10 @@ fn empty_key_addresses_the_bucket() {
         .timestamp(ts("20260101T000000Z"))
         .url(&creds)
         .unwrap();
-    assert!(url.starts_with("https://my-bucket.s3.eu-west-1.amazonaws.com/?"), "{url}");
+    assert!(
+        url.starts_with("https://my-bucket.s3.eu-west-1.amazonaws.com/?"),
+        "{url}"
+    );
     assert!(url.contains("%2Feu-west-1%2Fs3%2Faws4_request"));
 }
 
@@ -93,19 +105,31 @@ fn signed_headers_and_extra_query() {
     let url = Presign::new("PUT", &endpoint, "bucket", "upload.png")
         .header("Content-Type", "  image/png ")
         .header("x-amz-meta-owner", "alice")
-        .query("response-content-disposition", "attachment; filename=\"a b.png\"")
+        .query(
+            "response-content-disposition",
+            "attachment; filename=\"a b.png\"",
+        )
         .timestamp(ts("20260101T000000Z"))
         .url(&creds)
         .unwrap();
-    assert!(url.contains("X-Amz-SignedHeaders=content-type%3Bhost%3Bx-amz-meta-owner"), "{url}");
-    assert!(url.contains("X-Amz-Security-Token=FQoG%2Ftoken%2Bvalue%3D"), "{url}");
+    assert!(
+        url.contains("X-Amz-SignedHeaders=content-type%3Bhost%3Bx-amz-meta-owner"),
+        "{url}"
+    );
+    assert!(
+        url.contains("X-Amz-Security-Token=FQoG%2Ftoken%2Bvalue%3D"),
+        "{url}"
+    );
     assert!(
         url.contains("response-content-disposition=attachment%3B%20filename%3D%22a%20b.png%22"),
         "{url}"
     );
     // Query parameters are sorted, and the signature is always last.
     let query = url.split_once('?').unwrap().1;
-    let names: Vec<&str> = query.split('&').map(|p| p.split_once('=').unwrap().0).collect();
+    let names: Vec<&str> = query
+        .split('&')
+        .map(|p| p.split_once('=').unwrap().0)
+        .collect();
     let mut sorted = names[..names.len() - 1].to_vec();
     sorted.sort_unstable();
     assert_eq!(&names[..names.len() - 1], sorted.as_slice());
@@ -151,9 +175,18 @@ fn rejects_invalid_input() {
         Presign::new("GET", &endpoint, "", "k").url(&creds),
         Err(Error::InvalidBucket(_))
     ));
-    assert!(matches!(p().header("Host", "evil").url(&creds), Err(Error::InvalidHeader(_))));
-    assert!(matches!(p().header("Bad Name", "x").url(&creds), Err(Error::InvalidHeader(_))));
-    assert!(matches!(p().header("X-A", "a\r\nb").url(&creds), Err(Error::InvalidHeader(_))));
+    assert!(matches!(
+        p().header("Host", "evil").url(&creds),
+        Err(Error::InvalidHeader(_))
+    ));
+    assert!(matches!(
+        p().header("Bad Name", "x").url(&creds),
+        Err(Error::InvalidHeader(_))
+    ));
+    assert!(matches!(
+        p().header("X-A", "a\r\nb").url(&creds),
+        Err(Error::InvalidHeader(_))
+    ));
     assert!(matches!(
         p().style(AddressingStyle::VirtualHosted)
             .url(&creds)

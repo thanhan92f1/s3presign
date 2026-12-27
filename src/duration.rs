@@ -37,7 +37,15 @@ mod tests {
 
     #[test]
     fn rejects_garbage() {
-        for s in ["", "m", "1.5h", "10w", "-5", "1h30m", "99999999999999999999"] {
+        for s in [
+            "",
+            "m",
+            "1.5h",
+            "10w",
+            "-5",
+            "1h30m",
+            "99999999999999999999",
+        ] {
             assert!(parse_duration(s).is_err(), "{s:?} should be rejected");
         }
     }
