@@ -1,0 +1,4 @@
+# Let `cargo generate-lockfile` on a new toolchain pick dependency versions
+# that still build on the declared rust-version (used by the MSRV CI job).
+[resolver]
+incompatible-rust-versions = "fallback"

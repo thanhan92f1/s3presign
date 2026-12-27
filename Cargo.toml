@@ -1,0 +1,21 @@
+[package]
+name = "s3presign"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Offline AWS Signature V4 presigned URLs for S3 and S3-compatible storage (GET, PUT, HEAD, DELETE)"
+license = "MIT"
+repository = "https://github.com/thanhan92f1/s3presign"
+readme = "README.md"
+keywords = ["s3", "presigned-url", "sigv4", "minio", "aws"]
+categories = ["command-line-utilities", "authentication"]
+exclude = [".github/"]
+
+[dependencies]
+hmac = "0.12"
+sha2 = "0.10"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
