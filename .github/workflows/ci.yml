@@ -60,6 +60,30 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.74
       - run: cargo +1.74 test --locked
 
+  minio:
+    name: integration (MinIO)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=ciadmin -e MINIO_ROOT_PASSWORD=ci-password-123 \
+            quay.io/minio/minio server /data
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:9000/minio/health/live && break
+            sleep 1
+          done
+      - run: cargo build --release
+      - name: Round trip through presigned URLs
+        env:
+          AWS_ACCESS_KEY_ID: ciadmin
+          AWS_SECRET_ACCESS_KEY: ci-password-123
+          AWS_ENDPOINT_URL_S3: http://127.0.0.1:9000
+        run: tests/minio-roundtrip.sh target/release/s3presign
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:
