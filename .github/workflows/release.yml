@@ -21,8 +21,9 @@ jobs:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, musl: true }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, musl: true }
           - { os: windows-latest, target: x86_64-pc-windows-msvc }
-          - { os: macos-latest, target: aarch64-apple-darwin }
-          - { os: macos-latest, target: x86_64-apple-darwin }
+          # macOS runners are rarely available; cross-compile with zig.
+          - { os: ubuntu-latest, target: aarch64-apple-darwin, zig: true }
+          - { os: ubuntu-latest, target: x86_64-apple-darwin, zig: true }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -31,8 +32,20 @@ jobs:
       - name: Install musl tools
         if: matrix.musl
         run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: mlugg/setup-zig@v2
+        if: matrix.zig
+      - uses: taiki-e/install-action@v2
+        if: matrix.zig
+        with:
+          tool: cargo-zigbuild
       - name: Build
-        run: cargo build --release --target ${{ matrix.target }}
+        shell: bash
+        run: |
+          if [ "${{ matrix.zig }}" = "true" ]; then
+            cargo zigbuild --release --target ${{ matrix.target }}
+          else
+            cargo build --release --target ${{ matrix.target }}
+          fi
       - name: Package
         shell: bash
         run: |
@@ -50,7 +63,7 @@ jobs:
           fi
           rm -rf "$name"
       - name: Smoke test
-        if: "!contains(matrix.target, 'x86_64-apple')"
+        if: "!contains(matrix.target, 'apple')"
         shell: bash
         run: |
           bin=target/${{ matrix.target }}/release/s3presign
@@ -59,6 +72,9 @@ jobs:
           AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY \
             "$bin" get s3://examplebucket/test.txt --endpoint https://s3.amazonaws.com -e 1d --date 20130524T000000Z \
             | grep -q 'X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404$'
+      - name: Check the macOS binary format
+        if: matrix.zig
+        run: file target/${{ matrix.target }}/release/s3presign | tee /dev/stderr | grep -q Mach-O
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}

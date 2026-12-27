@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
+### Fixed
+
+- Release workflow: macOS binaries are cross-compiled on Linux with
+  cargo-zigbuild instead of waiting for macOS runners, which never picked
+  up the v0.1.0 build, so v0.1.0 was never published. v0.1.1 is the first
+  published release and has the same code.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
@@ -26,5 +35,6 @@ All notable changes to this project are documented here. The format follows
 - `Endpoint` parsing with IPv6 literals and default-port normalisation,
   `Timestamp` without a date/time dependency, `parse_duration`.
 
-[Unreleased]: https://github.com/thanhan92f1/s3presign/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/thanhan92f1/s3presign/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/thanhan92f1/s3presign/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/thanhan92f1/s3presign/releases/tag/v0.1.0

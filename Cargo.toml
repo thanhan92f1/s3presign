@@ -1,6 +1,6 @@
 [package]
 name = "s3presign"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.74"
 description = "Offline AWS Signature V4 presigned URLs for S3 and S3-compatible storage (GET, PUT, HEAD, DELETE)"

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "wip/**"]
   pull_request:
 
 permissions:
@@ -95,6 +95,25 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ci-password-123
           AWS_ENDPOINT_URL_S3: http://127.0.0.1:9000
         run: tests/minio-roundtrip.sh target/release/s3presign
+
+  darwin:
+    name: cross-build (macOS via zig)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: mlugg/setup-zig@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+      - name: Build both macOS targets
+        run: |
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo zigbuild --release --target "$t"
+            file "target/$t/release/s3presign" | tee /dev/stderr | grep -q Mach-O
+          done
 
   gitleaks:
     runs-on: ubuntu-latest
