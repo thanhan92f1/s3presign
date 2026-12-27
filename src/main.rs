@@ -105,10 +105,11 @@ fn main() -> ExitCode {
 
 fn run(cli: &Cli) -> Result<String, String> {
     let (bucket, key) = parse_target(&cli.target)?;
-    let endpoint_url = cli
-        .endpoint
-        .clone()
-        .or_else(|| std::env::var("AWS_ENDPOINT_URL").ok().filter(|s| !s.is_empty()));
+    let endpoint_url = cli.endpoint.clone().or_else(|| {
+        std::env::var("AWS_ENDPOINT_URL")
+            .ok()
+            .filter(|s| !s.is_empty())
+    });
     let endpoint = match endpoint_url {
         Some(u) => Endpoint::parse(&u).map_err(|e| e.to_string())?,
         None => Endpoint::aws(&cli.region),
@@ -196,8 +197,13 @@ fn credentials(cli: &Cli) -> Result<Credentials, String> {
             path.display()
         )
     })?;
-    profile::lookup(&text, &cli.profile)
-        .ok_or_else(|| format!("profile {:?} in {} has no aws_access_key_id/aws_secret_access_key", cli.profile, path.display()))
+    profile::lookup(&text, &cli.profile).ok_or_else(|| {
+        format!(
+            "profile {:?} in {} has no aws_access_key_id/aws_secret_access_key",
+            cli.profile,
+            path.display()
+        )
+    })
 }
 
 /// Single-quotes a string for POSIX shells.
@@ -211,9 +217,15 @@ mod tests {
 
     #[test]
     fn targets() {
-        assert_eq!(parse_target("s3://b/k/x.txt").unwrap(), ("b".into(), "k/x.txt".into()));
+        assert_eq!(
+            parse_target("s3://b/k/x.txt").unwrap(),
+            ("b".into(), "k/x.txt".into())
+        );
         assert_eq!(parse_target("s3://b").unwrap(), ("b".into(), String::new()));
-        assert_eq!(parse_target("s3://b/").unwrap(), ("b".into(), String::new()));
+        assert_eq!(
+            parse_target("s3://b/").unwrap(),
+            ("b".into(), String::new())
+        );
         assert!(parse_target("b/k").is_err());
         assert!(parse_target("s3:///k").is_err());
     }

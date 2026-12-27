@@ -71,7 +71,7 @@ jobs:
         run: |
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=ciadmin -e MINIO_ROOT_PASSWORD=ci-password-123 \
-            quay.io/minio/minio server /data
+            docker.io/minio/minio:latest server /data
           for i in $(seq 1 30); do
             curl -fsS http://127.0.0.1:9000/minio/health/live && break
             sleep 1
